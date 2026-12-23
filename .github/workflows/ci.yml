@@ -9,6 +9,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    # Dummy keys for Floci only. Real AWS keys never go here (they go in GitHub Secrets).
     env:
       AWS_ENDPOINT_URL: http://localhost:4566
       AWS_REGION: us-east-1
@@ -17,10 +18,12 @@ jobs:
       AWS_SECRET_ACCESS_KEY: test
       S3_BUCKET: email-payloads
 
-      
     steps:
       - name: Get the code
         uses: actions/checkout@v5
+
+      - name: Start Floci
+        run: docker run -d --name floci -p 4566:4566 floci/floci:latest
 
       - name: Install Node
         uses: actions/setup-node@v5
@@ -40,5 +43,25 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Wait for Floci to be ready
+        run: |
+          for i in $(seq 1 30); do
+            if aws s3 ls > /dev/null 2>&1; then
+              echo "Floci is ready"
+              exit 0
+            fi
+            echo "Waiting for Floci... ($i)"
+            sleep 2
+          done
+          echo "Floci did not start in time"
+          exit 1
+
+      - name: Create AWS resources
+        run: bash scripts/setup-local.sh
+
       - name: E2E tests
         run: npm run test:e2e
+
+      - name: Show Floci logs (only if something failed)
+        if: failure()
+        run: docker logs flocis
