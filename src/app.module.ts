@@ -3,6 +3,9 @@ import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { HealthController } from './health/health.controller.js';
+import { EmailsModule } from './emails/emails.module.js';
+import { ConfigModule } from '@nestjs/config';
+
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -16,6 +19,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'email-platform',
     }),
+    ConfigModule.forRoot({ isGlobal: true }),
+    EmailsModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService],
